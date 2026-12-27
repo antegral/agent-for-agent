@@ -143,7 +143,7 @@ export async function search_designated_entities(
     reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
     let length = 0;
-    while (true) {
+    for (;;) {
       signal.throwIfAborted();
       const { done, value } = await reader.read();
       if (done) break;

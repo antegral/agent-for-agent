@@ -7,12 +7,12 @@
 ### 1. CI (`ci.yml`)
 - **트리거**: `main`, `develop` 브랜치에 push 또는 PR 생성 시
 - **실행 내용**:
-  - Node.js 18.x, 20.x 버전에서 매트릭스 테스트
+  - Node.js 18.x, 20.x, 24.24.0에서 실행
   - 코드 린팅 (`pnpm lint`)
   - TypeScript 타입 체크 (`tsc --noEmit`)
   - 테스트 실행 (`pnpm test`)
   - 프로젝트 빌드 (`pnpm build`)
-  - 빌드 아티팩트 업로드 (Node.js 20.x에서만)
+  - 빌드 아티팩트 업로드
 
 ### 2. Release (`release.yml`)
 - **트리거**: `v*.*.*` 형식의 태그 push 시 (예: `v1.0.0`)
@@ -39,12 +39,12 @@ git push origin v1.0.0
 
 ### 4. Production image (`image.yml`)
 
-- Trusted `main` source/container changes and `workflow_dispatch` run source checks on Node.js **24.22.1**, using pnpm **8.15.0** and the frozen lockfile.
-- Type checks and the TypeScript build must pass before the separate publisher receives `packages: write`. The existing CI test workflow remains unchanged; its MMA query requires the external public service.
+- Trusted `main` source/container changes and `workflow_dispatch` run source checks on Node.js **24.24.0**, using pnpm **8.15.0** and the frozen lockfile.
+- Type checks and the TypeScript build must pass before the separate publisher receives `packages: write`. The MMA query in the CI test workflow requires the external public service.
 - The publisher builds `linux/amd64` and `linux/arm64`, tags `ghcr.io/antegral/ams-mcp:sha-<first-seven-commit-characters>`, and records the build output's OCI index digest in the Actions notice and summary. Promote that immutable tag plus digest through GitOps separately.
-- Docker build/runtime bases pin Node.js **24.22.1** by multiarch digest. Debian packages are upgraded during the build; runtime installation requires `libbrotli1 >= 1.0.9-2+deb12u1`, separately from Node's embedded Brotli.
-- Application dependencies pin MCP SDK **1.32.2** and the official SheetJS **0.20.3** tarball (with lockfile integrity). SheetJS supplies its own types; the obsolete `@types/xlsx` stub is removed. Compatible Express/parser/router dependencies are resolved in `pnpm-lock.yaml`.
-- Runtime npm is pinned to **12.2.1**, retaining both npm and npx. Its [published tarball](https://registry.npmjs.org/npm/-/npm-12.2.1.tgz) contains brace-expansion **5.0.12**, tar **7.5.22**, and postcss-selector-parser **7.1.6**, but still bundles ip-address **10.7.2** and undici **6.29.0**. The Dockerfile removes npm's development-only dependency metadata (which references unpublished packages), then uses npm to install compatible **ip-address 10.7.4** and **undici 6.29.1** into its own dependency tree and removes npm caches. These toolchain dependencies are separate from the application lockfile; scan the published images separately before promotion.
+- Docker build/runtime bases pin Node.js **24.24.0** by multiarch digest. Debian packages are upgraded during the build; runtime installation requires `libbrotli1 >= 1.0.9-2+deb12u1`, separately from Node's embedded Brotli.
+- Application dependencies pin MCP SDK **1.32.3**, Zod **4.6.7**, and the official SheetJS **0.20.3** tarball.
+- The final image runs the server directly with Node and does not include npm, npx, or npm's bundled dependencies.
 
 ## Dependabot (`../dependabot.yml`)
 
